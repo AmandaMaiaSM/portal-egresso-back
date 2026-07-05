@@ -1,0 +1,184 @@
+-- =============================================
+-- PORTAL EGRESSO — Schema PostgreSQL
+-- =============================================
+
+-- ENUMS
+CREATE TYPE tipo_usuario       AS ENUM ('aluno', 'empresa', 'admin');
+CREATE TYPE status_vaga        AS ENUM ('ativa', 'encerrada', 'pausada');
+CREATE TYPE status_candidatura AS ENUM ('candidato', 'selecionado', 'contratado', 'rejeitado');
+CREATE TYPE status_noticia     AS ENUM ('rascunho', 'publicado', 'arquivado');
+
+-- =============================================
+-- TABELAS INDEPENDENTES (sem FK de entrada)
+-- =============================================
+
+CREATE TABLE "Users" (
+  id              SERIAL PRIMARY KEY,
+  nome            VARCHAR(255) NOT NULL,
+  email           VARCHAR(255) NOT NULL UNIQUE,
+  senha           VARCHAR(255) NOT NULL,
+  tipo            tipo_usuario NOT NULL,
+  curso           VARCHAR(255),
+  cpf             TEXT,
+  cpf_hash        VARCHAR(255) UNIQUE,
+  cnpj            TEXT,
+  cnpj_hash       VARCHAR(255) UNIQUE,
+  telefone        TEXT NOT NULL,
+  endereco        TEXT NOT NULL,
+  avatar_url      TEXT,
+  bio             TEXT,
+  ano_formatura   INTEGER,
+  linkedin        VARCHAR(255),
+  portfolio       VARCHAR(255),
+  habilidades     TEXT,
+  primeiro_acesso BOOLEAN DEFAULT TRUE,
+  ativo           BOOLEAN DEFAULT TRUE,
+  "createdAt"     TIMESTAMPTZ NOT NULL,
+  "updatedAt"     TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Cursos" (
+  id            SERIAL PRIMARY KEY,
+  nome          VARCHAR(255) NOT NULL,
+  identificador VARCHAR(255) NOT NULL UNIQUE,
+  "createdAt"   TIMESTAMPTZ NOT NULL,
+  "updatedAt"   TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Habilidades" (
+  id            SERIAL PRIMARY KEY,
+  nome          VARCHAR(255) NOT NULL,
+  identificador VARCHAR(255) NOT NULL UNIQUE,
+  "createdAt"   TIMESTAMPTZ NOT NULL,
+  "updatedAt"   TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Unidades" (
+  id          SERIAL PRIMARY KEY,
+  nome        VARCHAR(255) NOT NULL,
+  cidade      VARCHAR(255),
+  estado      VARCHAR(255),
+  ativo       BOOLEAN DEFAULT TRUE,
+  "createdAt" TIMESTAMPTZ NOT NULL,
+  "updatedAt" TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Slides" (
+  id          SERIAL PRIMARY KEY,
+  titulo      VARCHAR(255) NOT NULL,
+  subtitulo   TEXT,
+  imagem_url  TEXT NOT NULL,
+  link        VARCHAR(255),
+  ordem       INTEGER DEFAULT 0,
+  ativo       BOOLEAN DEFAULT TRUE,
+  "createdAt" TIMESTAMPTZ NOT NULL,
+  "updatedAt" TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Trilhas" (
+  id          SERIAL PRIMARY KEY,
+  titulo      VARCHAR(255) NOT NULL,
+  tema        VARCHAR(255),
+  nivel       VARCHAR(255),
+  descricao   TEXT,
+  horas       INTEGER,
+  imagem_url  TEXT,
+  ativo       BOOLEAN DEFAULT TRUE,
+  "createdAt" TIMESTAMPTZ NOT NULL,
+  "updatedAt" TIMESTAMPTZ NOT NULL
+);
+
+-- =============================================
+-- TABELAS COM FK
+-- =============================================
+
+CREATE TABLE "Diretors" (
+  id          SERIAL PRIMARY KEY,
+  nome        VARCHAR(255) NOT NULL,
+  cargo       VARCHAR(255),
+  email       VARCHAR(255),
+  unidade_id  INTEGER NOT NULL REFERENCES "Unidades"(id),
+  "createdAt" TIMESTAMPTZ NOT NULL,
+  "updatedAt" TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Vagas" (
+  id                   SERIAL PRIMARY KEY,
+  titulo               VARCHAR(255) NOT NULL,
+  descricao            TEXT NOT NULL,
+  curso                VARCHAR(255) NOT NULL,
+  setor                VARCHAR(255),
+  data_inicio          TIMESTAMPTZ,
+  data_fim             TIMESTAMPTZ,
+  status               status_vaga DEFAULT 'ativa',
+  limite_candidaturas  INTEGER NOT NULL,
+  candidaturas_atuais  INTEGER DEFAULT 0,
+  empresa_id           INTEGER NOT NULL REFERENCES "Users"(id),
+  "createdAt"          TIMESTAMPTZ NOT NULL,
+  "updatedAt"          TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Noticias" (
+  id               SERIAL PRIMARY KEY,
+  titulo           VARCHAR(255) NOT NULL,
+  conteudo         TEXT NOT NULL,
+  tag              VARCHAR(255),
+  resumo           TEXT,
+  imagem_url       TEXT,
+  link_externo     VARCHAR(255),
+  status           status_noticia DEFAULT 'rascunho',
+  data_publicacao  TIMESTAMPTZ,
+  admin_id         INTEGER NOT NULL REFERENCES "Users"(id),
+  "createdAt"      TIMESTAMPTZ NOT NULL,
+  "updatedAt"      TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Depoimentos" (
+  id          SERIAL PRIMARY KEY,
+  aluno_id    INTEGER NOT NULL REFERENCES "Users"(id),
+  texto       TEXT NOT NULL,
+  foto_url    TEXT,
+  aprovado    BOOLEAN DEFAULT FALSE,
+  "createdAt" TIMESTAMPTZ NOT NULL,
+  "updatedAt" TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Candidaturas" (
+  id          SERIAL PRIMARY KEY,
+  aluno_id    INTEGER NOT NULL REFERENCES "Users"(id),
+  vaga_id     INTEGER NOT NULL REFERENCES "Vagas"(id),
+  status      status_candidatura DEFAULT 'candidato',
+  "createdAt" TIMESTAMPTZ NOT NULL,
+  "updatedAt" TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Empregos" (
+  id                  SERIAL PRIMARY KEY,
+  aluno_id            INTEGER NOT NULL REFERENCES "Users"(id),
+  empresa_id          INTEGER NOT NULL REFERENCES "Users"(id),
+  vaga_id             INTEGER NOT NULL REFERENCES "Vagas"(id),
+  data_contratacao    TIMESTAMPTZ NOT NULL,
+  data_desligamento   TIMESTAMPTZ,
+  "createdAt"         TIMESTAMPTZ NOT NULL,
+  "updatedAt"         TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "Modulos" (
+  id          SERIAL PRIMARY KEY,
+  trilha_id   INTEGER NOT NULL REFERENCES "Trilhas"(id),
+  titulo      VARCHAR(255) NOT NULL,
+  descricao   TEXT,
+  ordem       INTEGER DEFAULT 0,
+  "createdAt" TIMESTAMPTZ NOT NULL,
+  "updatedAt" TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE "ProgressoTrilhas" (
+  id          SERIAL PRIMARY KEY,
+  aluno_id    INTEGER NOT NULL REFERENCES "Users"(id),
+  trilha_id   INTEGER NOT NULL REFERENCES "Trilhas"(id),
+  concluida   BOOLEAN DEFAULT FALSE,
+  percentual  INTEGER DEFAULT 0,
+  "createdAt" TIMESTAMPTZ NOT NULL,
+  "updatedAt" TIMESTAMPTZ NOT NULL
+);

@@ -37,6 +37,14 @@ class UserController {
 
     } catch (error) {
 
+      // constraint única (e-mail/CPF/CNPJ) → mensagem clara em vez do
+      // texto genérico "Validation error" do Sequelize
+      if (error.name === 'SequelizeUniqueConstraintError') {
+        return res.status(400).json({
+          error: 'E-mail ou documento já cadastrado.'
+        });
+      }
+
       res.status(400).json({
         error: error.message
       });

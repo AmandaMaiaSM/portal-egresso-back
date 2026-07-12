@@ -147,6 +147,20 @@ class UserService {
     }
 
     // =============================
+    // E-MAIL
+    // =============================
+
+    if (!data.email) {
+      throw new Error('E-mail obrigatório');
+    }
+
+    // pré-checagem amigável (espelha a constraint única do banco, match exato)
+    const emailExiste = await User.findOne({ where: { email: data.email } });
+    if (emailExiste) {
+      throw new Error('E-mail já cadastrado');
+    }
+
+    // =============================
     // CRIAR USUÁRIO
     // =============================
 

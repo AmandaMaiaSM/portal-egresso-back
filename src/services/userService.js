@@ -467,6 +467,34 @@ class UserService {
 
   }
 
+  // definir a senha no primeiro acesso (sem código) — só quando primeiro_acesso=true.
+  // trocas de senha após o primeiro acesso continuam exigindo o fluxo com código
+  // (/auth/*-troca-senha).
+  static async definirSenhaPrimeiroAcesso(userId, novaSenha) {
+
+    if (!novaSenha || String(novaSenha).length < 6) {
+      throw new Error('A senha deve ter pelo menos 6 caracteres');
+    }
+
+    const user = await User.findByPk(userId);
+
+    if (!user) {
+      throw new Error('Usuário não encontrado');
+    }
+
+    if (!user.primeiro_acesso) {
+      throw new Error('A senha inicial já foi definida');
+    }
+
+    await user.update({
+      senha: await hashPassword(novaSenha),
+      primeiro_acesso: false
+    });
+
+    return UserService.dadosPublicos(user);
+
+  }
+
   // resetar senha (admin) — gera nova senha temporária e marca primeiro_acesso
   static async resetarSenhaEmpresa(id) {
 

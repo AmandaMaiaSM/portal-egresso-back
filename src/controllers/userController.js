@@ -244,6 +244,30 @@ class UserController {
 
   }
 
+  // definir senha no primeiro acesso (o próprio usuário autenticado, sem código)
+  static async definirPrimeiroAcesso(req, res) {
+
+    try {
+
+      const user =
+        await UserService.definirSenhaPrimeiroAcesso(
+          req.user.id,
+          req.body.senha
+        );
+
+      res.json({
+        message: 'Senha definida com sucesso',
+        user
+      });
+
+    } catch (error) {
+
+      res.status(400).json({ error: error.message });
+
+    }
+
+  }
+
   // resetar senha de empresa (admin)
   static async resetarSenha(req, res) {
 

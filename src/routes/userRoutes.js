@@ -59,6 +59,14 @@ router.get(
   UserController.getById
 );
 
+// definir senha no primeiro acesso (o próprio usuário autenticado)
+// — vem antes de "/users/:id" para não ser capturada pela rota genérica
+router.put(
+  '/users/me/senha',
+  authMiddleware,
+  UserController.definirPrimeiroAcesso
+);
+
 // atualizar perfil (o próprio usuário ou admin)
 router.put(
   '/users/:id',

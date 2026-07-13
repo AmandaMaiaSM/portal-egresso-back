@@ -82,6 +82,14 @@ router.post(
   UserController.resetarSenha
 );
 
+// enviar credenciais da empresa por e-mail (admin)
+router.post(
+  '/users/:id/enviar-credenciais',
+  authMiddleware,
+  adminMiddleware,
+  UserController.enviarCredenciais
+);
+
 // excluir usuário (admin)
 router.delete(
   '/users/:id',

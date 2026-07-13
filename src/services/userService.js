@@ -12,11 +12,14 @@ const { envelope } = require('../utils/paginacao');
 
 const {
   hashPassword,
+  comparePassword,
   encryptData,
   decryptData,
   hashData,
   gerarSenhaAleatoria
 } = require('../utils/crypto');
+
+const { enviarEmail, templateCredenciais } = require('../utils/email');
 
 const VerificacaoService = require('./verificacaoService');
 
@@ -516,6 +519,47 @@ class UserService {
     });
 
     return { email: user.email, senha: novaSenha };
+
+  }
+
+  // enviar as credenciais (e-mail + senha temporária) para a empresa por e-mail.
+  // recebe a senha em texto (recém-gerada e ainda exibida no modal do admin) e
+  // só envia se ela conferir com o hash salvo — garante que é a senha atual e
+  // válida, e o destinatário é sempre o e-mail cadastrado (nunca um arbitrário).
+  static async enviarCredenciaisEmpresa(id, senhaPlana) {
+
+    const user = await User.findByPk(id);
+
+    if (!user) {
+      throw new Error('Usuário não encontrado');
+    }
+
+    if (user.tipo === 'admin') {
+      throw new Error('Ação não permitida para administradores');
+    }
+
+    if (!senhaPlana) {
+      throw new Error('Senha não informada');
+    }
+
+    const confere = await comparePassword(senhaPlana, user.senha);
+
+    if (!confere) {
+      throw new Error('As credenciais mudaram. Gere uma nova senha antes de enviar.');
+    }
+
+    await enviarEmail({
+      para: user.email,
+      assunto: 'Suas credenciais de acesso - Portal Egresso IEMA',
+      html: templateCredenciais({
+        nome: user.nome,
+        email: user.email,
+        senha: senhaPlana,
+        loginUrl: process.env.FRONTEND_URL
+      })
+    });
+
+    return { email: user.email };
 
   }
 

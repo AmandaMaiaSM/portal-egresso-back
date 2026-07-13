@@ -94,7 +94,28 @@ function templateCodigo(finalidade, codigo) {
   </div>`;
 }
 
+// template de e-mail com as credenciais de primeiro acesso da empresa
+function templateCredenciais({ nome, email, senha, loginUrl }) {
+
+  return `
+  <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; color: #1f2937;">
+    <h2 style="color: #204181; margin-bottom: 8px;">Acesso ao Portal Egresso IEMA</h2>
+    <p style="font-size: 14px; line-height: 1.5;">
+      Olá${nome ? `, <strong>${nome}</strong>` : ''}! Sua conta de empresa foi criada.
+      Use as credenciais abaixo para o primeiro acesso. Por segurança, você deverá
+      cadastrar uma nova senha ao entrar.
+    </p>
+    <div style="background: #E8EDF5; border-radius: 10px; padding: 16px; margin: 20px 0; font-size: 15px;">
+      <p style="margin: 4px 0;"><strong>Usuário (e-mail):</strong> ${email}</p>
+      <p style="margin: 4px 0;"><strong>Senha temporária:</strong> ${senha}</p>
+    </div>
+    ${loginUrl ? `<p style="font-size:14px;"><a href="${loginUrl}" style="color:#204181;">Acessar o portal</a></p>` : ''}
+    <p style="font-size: 12px; color: #6b7280; margin-top: 24px;">Portal Egresso IEMA</p>
+  </div>`;
+}
+
 module.exports = {
   enviarEmail,
-  templateCodigo
+  templateCodigo,
+  templateCredenciais
 };

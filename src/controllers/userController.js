@@ -289,6 +289,30 @@ class UserController {
 
   }
 
+  // enviar credenciais da empresa por e-mail (admin)
+  static async enviarCredenciais(req, res) {
+
+    try {
+
+      const resultado =
+        await UserService.enviarCredenciaisEmpresa(
+          req.params.id,
+          req.body.senha
+        );
+
+      res.json({
+        message: 'Credenciais enviadas por e-mail',
+        ...resultado
+      });
+
+    } catch (error) {
+
+      res.status(400).json({ error: error.message });
+
+    }
+
+  }
+
   // excluir usuário (admin)
   static async remove(req, res) {
 

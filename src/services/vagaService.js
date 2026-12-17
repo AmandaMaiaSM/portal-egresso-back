@@ -104,6 +104,16 @@ class VagaService {
       ? { empresa_id: user.id }
       : {};
 
+    // aluno não vê vagas de empresas desativadas (o admin continua vendo todas)
+    if (user.tipo === 'aluno') {
+      const empresasAtivas = await User.findAll({
+        where: { tipo: 'empresa', ativo: true },
+        attributes: ['id'],
+        raw: true
+      });
+      where.empresa_id = { [Op.in]: empresasAtivas.map((e) => e.id) };
+    }
+
     if (filtros.q) {
       where[Op.or] = [
         { titulo: { [Op.like]: `%${filtros.q}%` } },
@@ -175,7 +185,15 @@ class VagaService {
     const vagasAtivas = await Vaga.findAll({
       where,
       include: [
-        { model: User, as: 'empresa', attributes: ['id', 'nome'] },
+        // só vagas de empresas ativas (desativar a empresa não altera o
+        // status das vagas: se ela for reativada, as vagas voltam a aparecer)
+        {
+          model: User,
+          as: 'empresa',
+          attributes: ['id', 'nome'],
+          where: { ativo: true },
+          required: true
+        },
         {
           model: Habilidade,
           as: 'habilidadesRel',

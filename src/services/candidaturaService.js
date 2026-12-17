@@ -69,6 +69,16 @@ class CandidaturaService {
           throw new Error('Esta vaga não está mais aberta');
         }
 
+        // vaga de empresa desativada não recebe candidaturas
+        const empresa = await User.findByPk(vaga.empresa_id, {
+          attributes: ['id', 'ativo'],
+          transaction: t
+        });
+
+        if (!empresa || empresa.ativo === false) {
+          throw new Error('Esta vaga não está mais aberta');
+        }
+
         if (!VagaService.cursosCompativeis(aluno, vaga)) {
           throw new Error('Aluno não pertence ao curso da vaga');
         }

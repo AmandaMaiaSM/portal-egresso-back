@@ -54,12 +54,20 @@ class DepoimentoService {
   }
 
   // listar aprovados (área pública)
+  // depoimentos de aluno desativado ficam ocultos (não são apagados: voltam
+  // a aparecer se o aluno for reativado; o admin continua vendo todos)
   static async getAprovados() {
 
     return await Depoimento.findAll({
       where: { aprovado: true },
       include: [
-        { model: User, as: 'aluno', attributes: ['id', 'nome', 'avatar_url', 'curso'] }
+        {
+          model: User,
+          as: 'aluno',
+          attributes: ['id', 'nome', 'avatar_url', 'curso'],
+          where: { ativo: true },
+          required: true
+        }
       ]
     });
 

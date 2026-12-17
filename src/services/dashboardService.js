@@ -34,14 +34,15 @@ class DashboardService {
   // funil + série do sistema todo (admin)
   static async getAdmin(meses = 6) {
     const [funilRows] = await sequelize.query(
-      'SELECT etapa, COUNT(*) AS total FROM "Candidaturas" GROUP BY etapa'
+      'SELECT etapa, COUNT(*) AS total FROM `Candidaturas` GROUP BY etapa'
     );
 
+    // createdAt é gravado em UTC; o mês é agrupado em UTC (como no Postgres)
     const [serieRows] = await sequelize.query(
-      `SELECT to_char(date_trunc('month', "createdAt"), 'YYYY-MM') AS mes, COUNT(*) AS total
-       FROM "Candidaturas"
-       WHERE "createdAt" >= :desde
-       GROUP BY 1 ORDER BY 1`,
+      `SELECT DATE_FORMAT(\`createdAt\`, '%Y-%m') AS mes, COUNT(*) AS total
+       FROM \`Candidaturas\`
+       WHERE \`createdAt\` >= :desde
+       GROUP BY mes ORDER BY mes`,
       { replacements: { desde: desdeMeses(meses) } }
     );
 
@@ -52,16 +53,16 @@ class DashboardService {
   static async getEmpresa(empresa_id, meses = 6) {
     const [funilRows] = await sequelize.query(
       `SELECT c.etapa AS etapa, COUNT(*) AS total
-       FROM "Candidaturas" c JOIN "Vagas" v ON v.id = c.vaga_id
+       FROM \`Candidaturas\` c JOIN \`Vagas\` v ON v.id = c.vaga_id
        WHERE v.empresa_id = :eid GROUP BY c.etapa`,
       { replacements: { eid: empresa_id } }
     );
 
     const [serieRows] = await sequelize.query(
-      `SELECT to_char(date_trunc('month', c."createdAt"), 'YYYY-MM') AS mes, COUNT(*) AS total
-       FROM "Candidaturas" c JOIN "Vagas" v ON v.id = c.vaga_id
-       WHERE v.empresa_id = :eid AND c."createdAt" >= :desde
-       GROUP BY 1 ORDER BY 1`,
+      `SELECT DATE_FORMAT(c.\`createdAt\`, '%Y-%m') AS mes, COUNT(*) AS total
+       FROM \`Candidaturas\` c JOIN \`Vagas\` v ON v.id = c.vaga_id
+       WHERE v.empresa_id = :eid AND c.\`createdAt\` >= :desde
+       GROUP BY mes ORDER BY mes`,
       { replacements: { eid: empresa_id, desde: desdeMeses(meses) } }
     );
 

@@ -106,8 +106,8 @@ class VagaService {
 
     if (filtros.q) {
       where[Op.or] = [
-        { titulo: { [Op.iLike]: `%${filtros.q}%` } },
-        { curso: { [Op.iLike]: `%${filtros.q}%` } }
+        { titulo: { [Op.like]: `%${filtros.q}%` } },
+        { curso: { [Op.like]: `%${filtros.q}%` } }
       ];
     }
 
@@ -163,10 +163,10 @@ class VagaService {
     const where = { status: 'ativa' };
 
     if (filtros.q) {
-      where.titulo = { [Op.iLike]: `%${filtros.q}%` };
+      where.titulo = { [Op.like]: `%${filtros.q}%` };
     }
     if (filtros.setor) {
-      where.setor = { [Op.iLike]: `%${filtros.setor}%` };
+      where.setor = { [Op.like]: `%${filtros.setor}%` };
     }
     if (filtros.modalidade) {
       where.modalidade = filtros.modalidade;

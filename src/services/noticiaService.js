@@ -60,8 +60,8 @@ class NoticiaService {
 
     if (filtros.q) {
       where[Op.or] = [
-        { titulo: { [Op.iLike]: `%${filtros.q}%` } },
-        { tag: { [Op.iLike]: `%${filtros.q}%` } }
+        { titulo: { [Op.like]: `%${filtros.q}%` } },
+        { tag: { [Op.like]: `%${filtros.q}%` } }
       ];
     }
 

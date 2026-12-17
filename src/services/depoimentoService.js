@@ -79,7 +79,7 @@ class DepoimentoService {
           // filtra pelo nome do aluno quando há busca
           required: !!filtros.q,
           ...(filtros.q
-            ? { where: { nome: { [Op.iLike]: `%${filtros.q}%` } } }
+            ? { where: { nome: { [Op.like]: `%${filtros.q}%` } } }
             : {})
         }
       ],

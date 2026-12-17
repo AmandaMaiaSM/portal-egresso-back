@@ -5,6 +5,18 @@ const cors = require('cors');
 
 const app = express();
 
+// Em produção a API fica atrás do proxy da hospedagem (ex.: Hostinger), e o IP
+// real do usuário chega no cabeçalho X-Forwarded-For. Sem confiar no proxy,
+// todos os acessos parecem vir do mesmo IP e os limites de tentativas (login,
+// códigos) passam a valer para o site inteiro. TRUST_PROXY = quantos proxies
+// ficam na frente da API (na Hostinger, 1). Sem a variável, nada muda.
+const trustProxy = (process.env.TRUST_PROXY || '').trim();
+if (/^[1-9]\d*$/.test(trustProxy)) {
+  app.set('trust proxy', Number(trustProxy));
+} else if (trustProxy === 'true') {
+  app.set('trust proxy', 1);
+}
+
 // liberar o frontend a consumir a API (CORS)
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',

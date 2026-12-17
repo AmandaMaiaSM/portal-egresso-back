@@ -96,7 +96,9 @@ class UserService {
         throw new Error('Aluno não pode possuir CNPJ');
       }
 
-      if (data.cpf.length !== 11) {
+      // só texto: no MySQL, comparar coluna de texto com número/lista converte
+      // os dois lados e pode casar com registros que não deveria
+      if (typeof data.cpf !== 'string' || data.cpf.length !== 11) {
         throw new Error('CPF inválido');
       }
 
@@ -132,7 +134,7 @@ class UserService {
         throw new Error('Empresa não pode possuir CPF');
       }
 
-      if (data.cnpj.length !== 14) {
+      if (typeof data.cnpj !== 'string' || data.cnpj.length !== 14) {
         throw new Error('CNPJ inválido');
       }
 
@@ -157,7 +159,12 @@ class UserService {
       throw new Error('E-mail obrigatório');
     }
 
-    // pré-checagem amigável (espelha a constraint única do banco, match exato)
+    if (typeof data.email !== 'string') {
+      throw new Error('E-mail inválido');
+    }
+
+    // pré-checagem amigável (espelha a constraint única do banco; no MySQL a
+    // comparação ignora maiúsculas/minúsculas, assim como o índice único)
     const emailExiste = await User.findOne({ where: { email: data.email } });
     if (emailExiste) {
       throw new Error('E-mail já cadastrado');
@@ -259,17 +266,19 @@ class UserService {
       where.ativo = filtros.ativo === 'true';
     }
 
-    // busca textual (case-insensitive) por nome, e-mail e curso
+    // busca textual por nome, e-mail e curso. Com a collation
+    // utf8mb4_unicode_ci, o LIKE já ignora maiúsculas/minúsculas e acentos
+    // (o ILIKE do Postgres só ignorava maiúsculas)
     if (filtros.nome) {
-      where.nome = { [Op.iLike]: `%${filtros.nome}%` };
+      where.nome = { [Op.like]: `%${filtros.nome}%` };
     }
 
     if (filtros.email) {
-      where.email = { [Op.iLike]: `%${filtros.email}%` };
+      where.email = { [Op.like]: `%${filtros.email}%` };
     }
 
     if (filtros.curso) {
-      where.curso = { [Op.iLike]: `%${filtros.curso}%` };
+      where.curso = { [Op.like]: `%${filtros.curso}%` };
     }
 
     const consulta = {

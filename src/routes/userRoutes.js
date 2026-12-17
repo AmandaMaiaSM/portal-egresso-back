@@ -13,9 +13,15 @@ const authMiddleware =
 const adminMiddleware =
   require('../middlewares/adminMiddleware');
 
-// cadastrar usuário (PÚBLICO — cadastro de aluno / criação de empresa)
+const cadastroMiddleware =
+  require('../middlewares/cadastroMiddleware');
+
+// cadastrar usuário
+// - PÚBLICO: auto-cadastro do aluno (com senha)
+// - ADMIN: criação de empresa e de aluno sem senha (ver cadastroMiddleware)
 router.post(
   '/users',
+  cadastroMiddleware,
   UserController.create
 );
 

@@ -1,184 +1,344 @@
 -- =============================================
--- PORTAL EGRESSO — Schema PostgreSQL
+-- PORTAL EGRESSO — Schema MySQL 8 / MariaDB 10.6+
 -- =============================================
+-- Gerado a partir do banco que a própria API cria (sync() + migrateDB()),
+-- só com a estrutura (sem dados). A API cria tudo sozinha ao iniciar; use
+-- este arquivo apenas como referência ou para importar manualmente (ex.:
+-- phpMyAdmin), num banco vazio com charset utf8mb4.
 
--- ENUMS
-CREATE TYPE tipo_usuario       AS ENUM ('aluno', 'empresa', 'admin');
-CREATE TYPE status_vaga        AS ENUM ('ativa', 'encerrada', 'pausada');
-CREATE TYPE status_candidatura AS ENUM ('candidato', 'selecionado', 'contratado', 'rejeitado');
-CREATE TYPE status_noticia     AS ENUM ('rascunho', 'publicado', 'arquivado');
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
 
--- =============================================
--- TABELAS INDEPENDENTES (sem FK de entrada)
--- =============================================
+CREATE TABLE `AlunoHabilidades` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `aluno_id` int NOT NULL,
+  `habilidade_id` int NOT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `AlunoHabilidades_habilidade_id_aluno_id_unique` (`aluno_id`,`habilidade_id`),
+  UNIQUE KEY `aluno_habilidades_aluno_id_habilidade_id` (`aluno_id`,`habilidade_id`),
+  KEY `habilidade_id` (`habilidade_id`),
+  CONSTRAINT `AlunoHabilidades_ibfk_1` FOREIGN KEY (`aluno_id`) REFERENCES `Users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `AlunoHabilidades_ibfk_2` FOREIGN KEY (`habilidade_id`) REFERENCES `Habilidades` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Candidaturas` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `aluno_id` int NOT NULL,
+  `vaga_id` int NOT NULL,
+  `etapa` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT 'inscrito',
+  `motivo_reprovacao` longtext COLLATE utf8mb4_unicode_ci,
+  `entrevista_data` datetime(3) DEFAULT NULL,
+  `entrevista_local` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `entrevista_link` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `entrevista_confirmada` tinyint(1) DEFAULT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_candidatura_aluno_vaga` (`aluno_id`,`vaga_id`),
+  KEY `idx_candidatura_vaga` (`vaga_id`),
+  KEY `idx_candidatura_aluno` (`aluno_id`),
+  KEY `idx_candidatura_etapa` (`etapa`),
+  CONSTRAINT `Candidaturas_ibfk_1` FOREIGN KEY (`aluno_id`) REFERENCES `Users` (`id`) ON UPDATE CASCADE,
+  CONSTRAINT `Candidaturas_ibfk_2` FOREIGN KEY (`vaga_id`) REFERENCES `Vagas` (`id`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `CodigoVerificacaos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `codigo_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `finalidade` enum('cadastro','reset_senha','troca_email','troca_senha') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` int DEFAULT NULL,
+  `expira_em` datetime(3) NOT NULL,
+  `tentativas` int NOT NULL DEFAULT '0',
+  `consumido_em` datetime(3) DEFAULT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_codigo_email_finalidade` (`email`,`finalidade`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Conteudos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `modulo_id` int NOT NULL,
+  `titulo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tipo` enum('video','documento','texto') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `url` longtext COLLATE utf8mb4_unicode_ci,
+  `corpo_md` longtext COLLATE utf8mb4_unicode_ci,
+  `ordem` int DEFAULT '0',
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `modulo_id` (`modulo_id`),
+  CONSTRAINT `Conteudos_ibfk_1` FOREIGN KEY (`modulo_id`) REFERENCES `Modulos` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Cursos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `nome` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `identificador` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `identificador` (`identificador`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Depoimentos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `aluno_id` int NOT NULL,
+  `texto` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `foto_url` longtext COLLATE utf8mb4_unicode_ci,
+  `aprovado` tinyint(1) DEFAULT '0',
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_depoimento_aprovado` (`aprovado`),
+  KEY `idx_depoimento_aluno` (`aluno_id`),
+  CONSTRAINT `Depoimentos_ibfk_1` FOREIGN KEY (`aluno_id`) REFERENCES `Users` (`id`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Diretors` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `nome` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `cargo` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `email` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `unidade_id` int NOT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `unidade_id` (`unidade_id`),
+  CONSTRAINT `Diretors_ibfk_1` FOREIGN KEY (`unidade_id`) REFERENCES `Unidades` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Empregos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `aluno_id` int NOT NULL,
+  `empresa_id` int NOT NULL,
+  `vaga_id` int NOT NULL,
+  `data_contratacao` datetime(3) NOT NULL,
+  `data_desligamento` datetime(3) DEFAULT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_emprego_aluno` (`aluno_id`),
+  KEY `idx_emprego_empresa` (`empresa_id`),
+  KEY `idx_emprego_vaga` (`vaga_id`),
+  CONSTRAINT `Empregos_ibfk_1` FOREIGN KEY (`aluno_id`) REFERENCES `Users` (`id`) ON UPDATE CASCADE,
+  CONSTRAINT `Empregos_ibfk_2` FOREIGN KEY (`empresa_id`) REFERENCES `Users` (`id`) ON UPDATE CASCADE,
+  CONSTRAINT `Empregos_ibfk_3` FOREIGN KEY (`vaga_id`) REFERENCES `Vagas` (`id`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Habilidades` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `nome` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `identificador` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `identificador` (`identificador`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Mensagems` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `candidatura_id` int NOT NULL,
+  `autor_id` int NOT NULL,
+  `autor_tipo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `texto` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `lida` tinyint(1) DEFAULT '0',
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `autor_id` (`autor_id`),
+  KEY `idx_mensagem_candidatura` (`candidatura_id`),
+  CONSTRAINT `Mensagems_ibfk_1` FOREIGN KEY (`candidatura_id`) REFERENCES `Candidaturas` (`id`) ON UPDATE CASCADE,
+  CONSTRAINT `Mensagems_ibfk_2` FOREIGN KEY (`autor_id`) REFERENCES `Users` (`id`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Modulos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `trilha_id` int NOT NULL,
+  `titulo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descricao` longtext COLLATE utf8mb4_unicode_ci,
+  `ordem` int DEFAULT '0',
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `trilha_id` (`trilha_id`),
+  CONSTRAINT `Modulos_ibfk_1` FOREIGN KEY (`trilha_id`) REFERENCES `Trilhas` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Noticia` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `titulo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `conteudo` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tag` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `resumo` longtext COLLATE utf8mb4_unicode_ci,
+  `imagem_url` longtext COLLATE utf8mb4_unicode_ci,
+  `link_externo` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('rascunho','publicado','arquivado') COLLATE utf8mb4_unicode_ci DEFAULT 'rascunho',
+  `data_publicacao` datetime(3) DEFAULT NULL,
+  `admin_id` int NOT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `admin_id` (`admin_id`),
+  KEY `idx_noticia_status` (`status`),
+  CONSTRAINT `Noticia_ibfk_1` FOREIGN KEY (`admin_id`) REFERENCES `Users` (`id`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Notificacaos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `usuario_id` int NOT NULL,
+  `tipo` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `titulo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `texto` longtext COLLATE utf8mb4_unicode_ci,
+  `link` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lida` tinyint(1) DEFAULT '0',
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_notificacao_usuario` (`usuario_id`,`lida`),
+  CONSTRAINT `Notificacaos_ibfk_1` FOREIGN KEY (`usuario_id`) REFERENCES `Users` (`id`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `ProgressoConteudos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `aluno_id` int NOT NULL,
+  `conteudo_id` int NOT NULL,
+  `assistido` tinyint(1) DEFAULT '0',
+  `assistido_em` datetime(3) DEFAULT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `progresso_conteudos_aluno_id_conteudo_id` (`aluno_id`,`conteudo_id`),
+  KEY `conteudo_id` (`conteudo_id`),
+  CONSTRAINT `ProgressoConteudos_ibfk_1` FOREIGN KEY (`aluno_id`) REFERENCES `Users` (`id`) ON UPDATE CASCADE,
+  CONSTRAINT `ProgressoConteudos_ibfk_2` FOREIGN KEY (`conteudo_id`) REFERENCES `Conteudos` (`id`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `ProgressoTrilhas` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `aluno_id` int NOT NULL,
+  `trilha_id` int NOT NULL,
+  `concluida` tinyint(1) DEFAULT '0',
+  `percentual` int DEFAULT '0',
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_progresso_aluno` (`aluno_id`),
+  KEY `idx_progresso_trilha` (`trilha_id`),
+  CONSTRAINT `ProgressoTrilhas_ibfk_1` FOREIGN KEY (`aluno_id`) REFERENCES `Users` (`id`) ON UPDATE CASCADE,
+  CONSTRAINT `ProgressoTrilhas_ibfk_2` FOREIGN KEY (`trilha_id`) REFERENCES `Trilhas` (`id`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Slides` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `titulo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `subtitulo` longtext COLLATE utf8mb4_unicode_ci,
+  `imagem_url` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `link` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ordem` int DEFAULT '0',
+  `ativo` tinyint(1) DEFAULT '1',
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Trilhas` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `titulo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tema` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `nivel` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `descricao` longtext COLLATE utf8mb4_unicode_ci,
+  `horas` int DEFAULT NULL,
+  `imagem_url` longtext COLLATE utf8mb4_unicode_ci,
+  `ativo` tinyint(1) DEFAULT '1',
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Unidades` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `nome` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `cidade` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `estado` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ativo` tinyint(1) DEFAULT '1',
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Users` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `nome` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `senha` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tipo` enum('aluno','empresa','admin') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `curso` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `curso_id` int DEFAULT NULL,
+  `cpf` longtext COLLATE utf8mb4_unicode_ci,
+  `cpf_hash` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cnpj` longtext COLLATE utf8mb4_unicode_ci,
+  `cnpj_hash` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `telefone` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `endereco` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `avatar_url` longtext COLLATE utf8mb4_unicode_ci,
+  `bio` longtext COLLATE utf8mb4_unicode_ci,
+  `ano_formatura` int DEFAULT NULL,
+  `linkedin` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `portfolio` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `habilidades` longtext COLLATE utf8mb4_unicode_ci,
+  `primeiro_acesso` tinyint(1) DEFAULT '1',
+  `ativo` tinyint(1) DEFAULT '1',
+  `email_verificado` tinyint(1) DEFAULT '0',
+  `reset_token_hash` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `reset_token_expira` datetime(3) DEFAULT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `email` (`email`),
+  UNIQUE KEY `cpf_hash` (`cpf_hash`),
+  UNIQUE KEY `cnpj_hash` (`cnpj_hash`),
+  KEY `idx_user_tipo` (`tipo`),
+  KEY `idx_user_curso` (`curso_id`),
+  CONSTRAINT `Users_ibfk_1` FOREIGN KEY (`curso_id`) REFERENCES `Cursos` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `VagaHabilidades` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `vaga_id` int NOT NULL,
+  `habilidade_id` int NOT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `VagaHabilidades_habilidade_id_vaga_id_unique` (`vaga_id`,`habilidade_id`),
+  UNIQUE KEY `vaga_habilidades_vaga_id_habilidade_id` (`vaga_id`,`habilidade_id`),
+  KEY `habilidade_id` (`habilidade_id`),
+  CONSTRAINT `VagaHabilidades_ibfk_1` FOREIGN KEY (`vaga_id`) REFERENCES `Vagas` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `VagaHabilidades_ibfk_2` FOREIGN KEY (`habilidade_id`) REFERENCES `Habilidades` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `Vagas` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `titulo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descricao` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `curso` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `curso_id` int DEFAULT NULL,
+  `setor` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `requisitos` longtext COLLATE utf8mb4_unicode_ci,
+  `beneficios` longtext COLLATE utf8mb4_unicode_ci,
+  `modalidade` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `salario_min` int DEFAULT NULL,
+  `salario_max` int DEFAULT NULL,
+  `salario_combinar` tinyint(1) DEFAULT '0',
+  `carga_horaria` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `vagas_quantidade` int DEFAULT NULL,
+  `etapas` longtext COLLATE utf8mb4_unicode_ci,
+  `data_inicio` datetime(3) DEFAULT NULL,
+  `data_fim` datetime(3) DEFAULT NULL,
+  `status` enum('ativa','encerrada','pausada') COLLATE utf8mb4_unicode_ci DEFAULT 'ativa',
+  `limite_candidaturas` int NOT NULL,
+  `candidaturas_atuais` int DEFAULT '0',
+  `empresa_id` int NOT NULL,
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_vaga_empresa` (`empresa_id`),
+  KEY `idx_vaga_curso` (`curso_id`),
+  KEY `idx_vaga_status` (`status`),
+  CONSTRAINT `Vagas_ibfk_1` FOREIGN KEY (`curso_id`) REFERENCES `Cursos` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `Vagas_ibfk_2` FOREIGN KEY (`empresa_id`) REFERENCES `Users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `pre_registro_aluno` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `nome` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cpf` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ativo` tinyint(1) NOT NULL DEFAULT '0',
+  `createdAt` datetime(3) NOT NULL,
+  `updatedAt` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE "Users" (
-  id              SERIAL PRIMARY KEY,
-  nome            VARCHAR(255) NOT NULL,
-  email           VARCHAR(255) NOT NULL UNIQUE,
-  senha           VARCHAR(255) NOT NULL,
-  tipo            tipo_usuario NOT NULL,
-  curso           VARCHAR(255),
-  cpf             TEXT,
-  cpf_hash        VARCHAR(255) UNIQUE,
-  cnpj            TEXT,
-  cnpj_hash       VARCHAR(255) UNIQUE,
-  telefone        TEXT NOT NULL,
-  endereco        TEXT NOT NULL,
-  avatar_url      TEXT,
-  bio             TEXT,
-  ano_formatura   INTEGER,
-  linkedin        VARCHAR(255),
-  portfolio       VARCHAR(255),
-  habilidades     TEXT,
-  primeiro_acesso BOOLEAN DEFAULT TRUE,
-  ativo           BOOLEAN DEFAULT TRUE,
-  "createdAt"     TIMESTAMPTZ NOT NULL,
-  "updatedAt"     TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Cursos" (
-  id            SERIAL PRIMARY KEY,
-  nome          VARCHAR(255) NOT NULL,
-  identificador VARCHAR(255) NOT NULL UNIQUE,
-  "createdAt"   TIMESTAMPTZ NOT NULL,
-  "updatedAt"   TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Habilidades" (
-  id            SERIAL PRIMARY KEY,
-  nome          VARCHAR(255) NOT NULL,
-  identificador VARCHAR(255) NOT NULL UNIQUE,
-  "createdAt"   TIMESTAMPTZ NOT NULL,
-  "updatedAt"   TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Unidades" (
-  id          SERIAL PRIMARY KEY,
-  nome        VARCHAR(255) NOT NULL,
-  cidade      VARCHAR(255),
-  estado      VARCHAR(255),
-  ativo       BOOLEAN DEFAULT TRUE,
-  "createdAt" TIMESTAMPTZ NOT NULL,
-  "updatedAt" TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Slides" (
-  id          SERIAL PRIMARY KEY,
-  titulo      VARCHAR(255) NOT NULL,
-  subtitulo   TEXT,
-  imagem_url  TEXT NOT NULL,
-  link        VARCHAR(255),
-  ordem       INTEGER DEFAULT 0,
-  ativo       BOOLEAN DEFAULT TRUE,
-  "createdAt" TIMESTAMPTZ NOT NULL,
-  "updatedAt" TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Trilhas" (
-  id          SERIAL PRIMARY KEY,
-  titulo      VARCHAR(255) NOT NULL,
-  tema        VARCHAR(255),
-  nivel       VARCHAR(255),
-  descricao   TEXT,
-  horas       INTEGER,
-  imagem_url  TEXT,
-  ativo       BOOLEAN DEFAULT TRUE,
-  "createdAt" TIMESTAMPTZ NOT NULL,
-  "updatedAt" TIMESTAMPTZ NOT NULL
-);
-
--- =============================================
--- TABELAS COM FK
--- =============================================
-
-CREATE TABLE "Diretors" (
-  id          SERIAL PRIMARY KEY,
-  nome        VARCHAR(255) NOT NULL,
-  cargo       VARCHAR(255),
-  email       VARCHAR(255),
-  unidade_id  INTEGER NOT NULL REFERENCES "Unidades"(id),
-  "createdAt" TIMESTAMPTZ NOT NULL,
-  "updatedAt" TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Vagas" (
-  id                   SERIAL PRIMARY KEY,
-  titulo               VARCHAR(255) NOT NULL,
-  descricao            TEXT NOT NULL,
-  curso                VARCHAR(255) NOT NULL,
-  setor                VARCHAR(255),
-  data_inicio          TIMESTAMPTZ,
-  data_fim             TIMESTAMPTZ,
-  status               status_vaga DEFAULT 'ativa',
-  limite_candidaturas  INTEGER NOT NULL,
-  candidaturas_atuais  INTEGER DEFAULT 0,
-  empresa_id           INTEGER NOT NULL REFERENCES "Users"(id),
-  "createdAt"          TIMESTAMPTZ NOT NULL,
-  "updatedAt"          TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Noticias" (
-  id               SERIAL PRIMARY KEY,
-  titulo           VARCHAR(255) NOT NULL,
-  conteudo         TEXT NOT NULL,
-  tag              VARCHAR(255),
-  resumo           TEXT,
-  imagem_url       TEXT,
-  link_externo     VARCHAR(255),
-  status           status_noticia DEFAULT 'rascunho',
-  data_publicacao  TIMESTAMPTZ,
-  admin_id         INTEGER NOT NULL REFERENCES "Users"(id),
-  "createdAt"      TIMESTAMPTZ NOT NULL,
-  "updatedAt"      TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Depoimentos" (
-  id          SERIAL PRIMARY KEY,
-  aluno_id    INTEGER NOT NULL REFERENCES "Users"(id),
-  texto       TEXT NOT NULL,
-  foto_url    TEXT,
-  aprovado    BOOLEAN DEFAULT FALSE,
-  "createdAt" TIMESTAMPTZ NOT NULL,
-  "updatedAt" TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Candidaturas" (
-  id          SERIAL PRIMARY KEY,
-  aluno_id    INTEGER NOT NULL REFERENCES "Users"(id),
-  vaga_id     INTEGER NOT NULL REFERENCES "Vagas"(id),
-  status      status_candidatura DEFAULT 'candidato',
-  "createdAt" TIMESTAMPTZ NOT NULL,
-  "updatedAt" TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Empregos" (
-  id                  SERIAL PRIMARY KEY,
-  aluno_id            INTEGER NOT NULL REFERENCES "Users"(id),
-  empresa_id          INTEGER NOT NULL REFERENCES "Users"(id),
-  vaga_id             INTEGER NOT NULL REFERENCES "Vagas"(id),
-  data_contratacao    TIMESTAMPTZ NOT NULL,
-  data_desligamento   TIMESTAMPTZ,
-  "createdAt"         TIMESTAMPTZ NOT NULL,
-  "updatedAt"         TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "Modulos" (
-  id          SERIAL PRIMARY KEY,
-  trilha_id   INTEGER NOT NULL REFERENCES "Trilhas"(id),
-  titulo      VARCHAR(255) NOT NULL,
-  descricao   TEXT,
-  ordem       INTEGER DEFAULT 0,
-  "createdAt" TIMESTAMPTZ NOT NULL,
-  "updatedAt" TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE "ProgressoTrilhas" (
-  id          SERIAL PRIMARY KEY,
-  aluno_id    INTEGER NOT NULL REFERENCES "Users"(id),
-  trilha_id   INTEGER NOT NULL REFERENCES "Trilhas"(id),
-  concluida   BOOLEAN DEFAULT FALSE,
-  percentual  INTEGER DEFAULT 0,
-  "createdAt" TIMESTAMPTZ NOT NULL,
-  "updatedAt" TIMESTAMPTZ NOT NULL
-);
+SET FOREIGN_KEY_CHECKS = 1;

@@ -34,21 +34,25 @@ require('./models/CodigoVerificacao');
 require('./models/associations');
 
 // inicialização do banco:
-// - em desenvolvimento, sequelize.sync() ajusta o schema automaticamente
-// - em produção, NÃO usamos sync() (evita alterações inadvertidas);
-//   o schema é garantido pelo migrateDB() (aditivo e idempotente)
+// - sequelize.sync() (sem force/alter) só cria as tabelas e índices que ainda
+//   não existem, a partir dos models. Nunca altera nem apaga colunas ou dados,
+//   por isso roda em todos os ambientes — inclusive no primeiro deploy em um
+//   banco vazio (ex.: MySQL da Hostinger).
+// - migrateDB() completa o que o sync() não faz (índices extras e colunas
+//   novas em bancos já existentes), de forma aditiva e idempotente.
 async function iniciar() {
 
-  if (process.env.NODE_ENV !== 'production') {
-    await sequelize.sync();
-  }
+  await sequelize.sync();
 
   await migrateDB();
   await seedAdmin();
 
-  app.listen(process.env.PORT, () => {
+  // sem PORT definida, usa 3000 (sem o padrão, o Node escolheria uma porta aleatória)
+  const PORT = Number(process.env.PORT) || 3000;
+
+  app.listen(PORT, () => {
     console.log(
-      `Servidor rodando em http://localhost:${process.env.PORT}`
+      `Servidor rodando em http://localhost:${PORT}`
     );
   });
 

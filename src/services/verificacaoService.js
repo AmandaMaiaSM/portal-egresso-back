@@ -17,7 +17,8 @@ class VerificacaoService {
   // gera um código, salva só o hash, invalida os anteriores e envia por e-mail
   static async solicitar({ email, finalidade, user_id = null }) {
 
-    if (!email) throw new Error('E-mail é obrigatório');
+    // só texto (ver authController: no MySQL, número casaria com qualquer e-mail)
+    if (!email || typeof email !== 'string') throw new Error('E-mail é obrigatório');
     if (!finalidade) throw new Error('Finalidade é obrigatória');
 
     // invalida códigos anteriores ainda válidos da mesma finalidade/e-mail
@@ -60,6 +61,11 @@ class VerificacaoService {
   static async validar({ email, user_id, finalidade, codigo }) {
 
     if ((!email && !user_id) || !finalidade || !codigo) {
+      throw new Error('Código inválido ou expirado');
+    }
+
+    // só texto (ver authController: no MySQL, número casaria com qualquer e-mail)
+    if (email && typeof email !== 'string') {
       throw new Error('Código inválido ou expirado');
     }
 

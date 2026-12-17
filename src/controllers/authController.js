@@ -17,6 +17,15 @@ const MENSAGEM_GENERICA =
 // finalidades válidas para reenvio público de código
 const FINALIDADES_REENVIO = ['cadastro', 'reset_senha'];
 
+// aceita só texto nos campos de e-mail. No MySQL, comparar uma coluna de texto
+// com número (ex.: { "email": 0 }) converte os dois lados para número e casa
+// com praticamente qualquer e-mail — o que permitiria, por exemplo, usar o
+// código de confirmação da própria conta para obter o token de outra.
+// Qualquer valor que não seja string vira '' (e cai nas validações normais).
+function texto(valor) {
+  return typeof valor === 'string' ? valor : '';
+}
+
 // gera o JWT padrão do login
 function gerarToken(user) {
   return jwt.sign(
@@ -44,7 +53,8 @@ class AuthController {
 
     try {
 
-      const { email, senha } = req.body;
+      const email = texto(req.body.email);
+      const { senha } = req.body;
 
       const user = await User.findOne({ where: { email } });
 
@@ -85,7 +95,8 @@ class AuthController {
 
     try {
 
-      const { email, codigo } = req.body;
+      const email = texto(req.body.email);
+      const { codigo } = req.body;
 
       if (!email || !codigo) {
         return res.status(400).json({ error: 'Informe o e-mail e o código' });
@@ -120,7 +131,8 @@ class AuthController {
 
     try {
 
-      const { email, finalidade } = req.body;
+      const email = texto(req.body.email);
+      const { finalidade } = req.body;
 
       if (!email || !FINALIDADES_REENVIO.includes(finalidade)) {
         return res.status(400).json({ error: 'Requisição inválida' });
@@ -157,7 +169,7 @@ class AuthController {
 
     try {
 
-      const { email } = req.body;
+      const email = texto(req.body.email);
 
       if (!email) {
         return res.status(400).json({ error: 'Informe um e-mail' });
@@ -190,7 +202,8 @@ class AuthController {
 
     try {
 
-      const { email, codigo, senha } = req.body;
+      const email = texto(req.body.email);
+      const { codigo, senha } = req.body;
 
       if (!email || !codigo || !senha) {
         return res.status(400).json({
@@ -229,7 +242,7 @@ class AuthController {
 
     try {
 
-      const { novo_email } = req.body;
+      const novo_email = texto(req.body.novo_email);
 
       if (!novo_email) {
         return res.status(400).json({ error: 'Informe o novo e-mail' });

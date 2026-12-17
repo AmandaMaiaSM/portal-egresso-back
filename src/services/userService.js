@@ -327,6 +327,17 @@ class UserService {
       throw new Error('Usuário não encontrado');
     }
 
+    // conta de admin não pode ser desativada: como conta desativada não
+    // entra no portal, isso poderia trancar a administração do lado de fora
+    if (
+      user.tipo === 'admin' &&
+      data.ativo !== undefined &&
+      data.ativo !== true &&
+      data.ativo !== 'true'
+    ) {
+      throw new Error('Não é possível desativar uma conta de administrador');
+    }
+
     // monta apenas os campos permitidos que vieram na requisição
     const camposPermitidos = [
       'nome',

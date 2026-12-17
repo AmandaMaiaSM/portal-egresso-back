@@ -152,10 +152,12 @@ class UserController {
       // troca do próprio e-mail/senha exige confirmação por código
       // (rotas /auth/*-troca-*). Aqui, quando o usuário edita a si mesmo e
       // não é admin, esses campos são ignorados no update direto.
+      // "ativo" só o admin altera (senão a conta poderia se reativar sozinha).
       const dados = { ...req.body };
       if (req.user.tipo !== 'admin') {
         delete dados.email;
         delete dados.senha;
+        delete dados.ativo;
       }
 
       const user =

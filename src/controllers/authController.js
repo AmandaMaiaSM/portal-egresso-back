@@ -10,6 +10,8 @@ const {
   hashPassword
 } = require('../utils/crypto');
 
+const { MENSAGEM_CONTA_DESATIVADA } = require('../constants/conta');
+
 // mensagem genérica (não revela se o e-mail existe)
 const MENSAGEM_GENERICA =
   'Se o e-mail estiver cadastrado, você receberá um código para redefinir a senha.';
@@ -68,6 +70,15 @@ class AuthController {
         return res.status(401).json({ error: 'Senha inválida' });
       }
 
+      // conta desativada pelo admin não entra. Checado só depois da senha,
+      // para não revelar a situação da conta a quem não sabe a senha.
+      if (user.ativo === false) {
+        return res.status(403).json({
+          error: MENSAGEM_CONTA_DESATIVADA,
+          conta_desativada: true
+        });
+      }
+
       // bloqueia o login enquanto o e-mail não for confirmado
       if (user.email_verificado === false) {
         return res.status(403).json({
@@ -111,6 +122,15 @@ class AuthController {
 
       user.email_verificado = true;
       await user.save();
+
+      // o e-mail fica confirmado, mas conta desativada não recebe o login
+      // automático (se for reativada, entra normalmente pelo login)
+      if (user.ativo === false) {
+        return res.status(403).json({
+          error: MENSAGEM_CONTA_DESATIVADA,
+          conta_desativada: true
+        });
+      }
 
       // já devolve o token para login automático após a confirmação
       res.json({
